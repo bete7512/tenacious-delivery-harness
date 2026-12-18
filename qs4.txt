@@ -1,0 +1,3 @@
+aoife|How do invoices work: which customers pay by invoice, and how should a refund or credit be handled on an invoiced order?
+aoife|What should the desk do about invoices when a box was missing or spoiled?
+tomas|Do office customers pay by invoice, and how should refunds on office invoices be handled?

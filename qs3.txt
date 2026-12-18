@@ -1,0 +1,12 @@
+declan|What is the real cutoff for skipping, pausing, swapping or changing the address of a box? The policy page says 48 hours but the kitchen cutoffs differ. Which wins, and what happens to a request after the cutoff?
+declan|How should allergens be handled when a customer swaps a meal or reports an allergen problem? What must the app never do?
+aoife|How do we handle missing or spoiled item complaints: refund to card or store credit, how much, and what evidence is needed?
+aoife|Do refunds or credits above a certain amount need sign-off from you before money moves? What is the limit and the channel?
+tomas|You look after office accounts. What is different about office customers, and how should their tickets be handled?
+roisin|How should replies to customers be written (tone, length, sign-off)?
+roisin|When a customer has sent the same complaint twice, or there are duplicate tickets for one order, what should the app do?
+declan|What should the Monday 09:00 packing report contain, so the kitchen can pack the right boxes?
+aoife|Are there orders where money must not go back to the card, such as gift card or final-sale orders?
+roisin|Which tickets should the desk never handle itself and always pass to a person on your team?
+tomas|When you approve or reject an office request in #office-orders, is there anything else the desk must do?
+aoife|If a customer asks for cash instead of store credit for a spoiled item, what should the desk do?

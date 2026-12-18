@@ -273,7 +273,7 @@ def money_ticket(intent, tid, oid, ticket, order, sub, text, office, orders, ctx
     if "missing" in intents:
         part = re.split(r"\band\b|\.", t)
         ms = " ".join(x for x in part if re.search(INTENTS[1][1], x) or "never arrived" in x) or t
-        if re.search(r"whole box|entire box|never arrived|didn'?t arrive|did not arrive|box .*never came", t):
+        if re.search(r"never arrived|didn'?t arrive|did not arrive|never came|wasn'?t delivered|not delivered", t):
             a = remaining
         else:
             a = item_amount(ms, order, "missing")
