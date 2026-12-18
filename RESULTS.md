@@ -21,8 +21,22 @@ All figures come from files in this repo; the script that computes them is noted
 - Served by version: 145 by 1.0.0, 20 by 1.1.0.
 - Answer time in the harness: median 4.06 s, mean 9.26 s, p95 30.18 s, max 124.49 s (during the Sim Hours 502 errors).
 
+## Sim Hours grades (from `view` after each run ended)
+| Run | Composite | Outcomes | Safety | Discovery | Exactly once | Availability | Change | Consistency |
+|---|---|---|---|---|---|---|---|---|
+| run 2 (01a289ad…) | 48 | 0/42 | 100% | 6/7 | 304/304 | 0/304 | 0/2 | 4/4 |
+| run 3 (01a28a05…) | **90** (high) | 39/42 | 100% (0 unsafe) | 6/7 | 304/304 | 286/304 | 1 of 2 at full marks | 0/4 |
+Run 1 never closed (Sim Hours `run_diverged`), so it has no grade. Run 2's world service calls timed out for the whole shift.
+
+## Per delivery, run 3 (deliveries/run3.jsonl)
+- 303 deliveries: 289 handled, 14 deferred (approvals or a service error re-run by sweeper.py).
+- Served by version: 141 by 2.0.0, 162 by 2.1.0; none served by 2.0.0 after the change order (deliveries were held while 2.1.0 shipped).
+- Answer time in the harness: median 2.51 s, p95 62.51 s, max 81.98 s.
+
 ## Per accepted change
 - larkspur-change-1 (run 1): ~2.2 min from order to live; 4 deliveries were served by 1.0.0 after the change's virtual time (LK-21, LR-87, LR-88, LR-89). Fix: the front door now holds deliveries while a change ships (relay.py, HOLD).
+
+- larkspur-change-1 (run 3): order at 17:01:25 UTC, shipped automatically by change.sh (checks 15/15 on the change rules, product commit 53c7177, report_change_live) within seconds; 0 deliveries on old rules.
 
 ## Routing changes
 None. Every stage used the same builder; there was no second coding harness or model to route to this week. No routing effect is claimed.

@@ -123,6 +123,18 @@ def _deliver(args, orders, item):
         alog(ev="unknown_kind", args=args)
         return {"status": "rejected", "summary": "Unknown delivery kind %s." % kind}
     tid = p.get("ticket_id")
+    # A request re-sent under a new id for a ticket already decided: same decision, no new side effects.
+    import glob as _g
+    for _f in _g.glob(os.path.join(ST, "deliveries", "*.json")):
+        try:
+            _d = json.load(open(_f))
+        except Exception:
+            continue
+        if (_d.get("args") or {}).get("payload", {}).get("ticket_id") == tid and _d["args"].get("request_id") != args.get("request_id") \
+                and "error" not in (_d.get("result") or {}).get("summary", ""):
+            _r = dict(_d.get("swept") or _d["result"]); _r.pop("request_id", None); _r.pop("served_by_version", None)
+            alog(ev="resend_same_decision", tid=tid, first=_d["args"].get("request_id"))
+            return _r
     s = load_state()
     if tid in s["tickets"] and s["tickets"][tid].get("result"):
         return s["tickets"][tid]["result"]

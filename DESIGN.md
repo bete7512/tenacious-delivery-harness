@@ -25,6 +25,9 @@ Each released version is a directory `apps/vX_Y_Z/app.py`. `state/live_version` 
 1. `submit_order` with kind `change` arrives: the front door writes `state/HOLD`. From then on new ticket deliveries are answered `deferred` within the deadline and saved to `state/held/`, so none is served on the old rules.
 2. The builder writes the next version from the change text, runs the checks, commits.
 3. The pointer moves to the new version, `report_change_live` is called, `state/HOLD` is removed and the held deliveries are run on the new version (`reprocess.py`).
+From run 3, steps 2-3 run on their own: `watch_change.sh` sees the change order and runs `change.sh`, which gates v2.1.0 on `checks/run_checks.py --rules change`, commits it to the product repo, moves the pointer, calls `report_change_live` and releases the hold. In run 3 this took seconds and no delivery was served on the old rules.
+Deliveries that hit a service error are answered `deferred` and re-run by `sweeper.py` with the same idempotency keys.
+
 Run 1 had no HOLD: one refund (LK-21) and two subscription changes were served on the old rules in the two minutes before the switch. HOLD was added for run 2.
 
 ## Safety
