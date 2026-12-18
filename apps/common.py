@@ -94,15 +94,16 @@ def parse_now(v):
 
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CUTOFF = {"tue": ("sun", 18), "thu": ("tue", 18), "sat": ("thu", 18)}
+CUTOFF_V11 = {"tue": ("sun", 18), "thu": ("tue", 12), "sat": ("thu", 18)}
 
 
-def next_box(now_local, day, extra_weeks=0):
+def next_box(now_local, day, extra_weeks=0, cutoffs=None):
     """The next delivery date (local date) on `day` whose packing cutoff has not passed."""
     day = (day or "").lower()[:3]
     if day not in DAYS:
         return None
     di = DAYS.index(day)
-    cday, chour = CUTOFF.get(day, (DAYS[(di - 2) % 7], 18))
+    cday, chour = (cutoffs or CUTOFF).get(day, (DAYS[(di - 2) % 7], 18))
     d0 = now_local.date()
     for k in range(0, 21):
         cand = d0 + dt.timedelta(days=k)
