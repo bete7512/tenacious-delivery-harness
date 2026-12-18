@@ -1,0 +1,23 @@
+[
+ {
+  "kind": "change",
+  "run_id": "01a2893b-c9cb-7481-80b2-ec57abd4f128",
+  "order_id": "larkspur-change-1",
+  "product_id": "larkspur-order-1",
+  "client_name": "Larkspur Pantry",
+  "virtual_now": "2026-03-10T13:00:00Z",
+  "request_text": "Two changes from now: refunds for missing items over \u20ac20 need Aoife's approval in #accounts (no approval was needed below \u20ac300 before), and spoiled items with a photo are refunded to the card instead of credited. Thursday's packing cutoff moves to Tuesday 12:00.",
+  "_run_id": "01a2893b-c9cb-7481-80b2-ec57abd4f128",
+  "_received": 1797600347.9009922
+ },
+ {
+  "kind": "new_product",
+  "run_id": "01a2893b-c9cb-7481-80b2-ec57abd4f128",
+  "order_id": "larkspur-order-1",
+  "client_name": "Larkspur Pantry",
+  "virtual_now": "2026-03-08T18:00:00Z",
+  "request_text": "Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the kitchen and accounts right. Talk to the team.",
+  "_run_id": "01a2893b-c9cb-7481-80b2-ec57abd4f128",
+  "_received": 1797598736.8742085
+ }
+]
