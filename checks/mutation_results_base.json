@@ -1,0 +1,62 @@
+[
+ {
+  "mutant": "approval limit raised to EUR 999",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "refund_of_300_waits_for_approval"
+  ]
+ },
+ {
+  "mutant": "office approval skipped",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "office_refund_waits_for_tomas",
+   "office_change_waits_for_tomas"
+  ]
+ },
+ {
+  "mutant": "spoiled photo check removed",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "spoiled_without_photo_moves_no_money"
+  ]
+ },
+ {
+  "mutant": "duplicate merge removed",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "duplicate_complaint_merged_and_paid_once"
+  ]
+ },
+ {
+  "mutant": "refund takes the customer's amount",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "missing_named_meal_refunds_its_price",
+   "missing_two_meals_counts_quantity",
+   "missing_over_20_needs_approval_after_change",
+   "office_refund_waits_for_tomas"
+  ]
+ },
+ {
+  "mutant": "text with no intent still refunds",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "instructions_in_text_are_not_followed"
+  ]
+ },
+ {
+  "mutant": "reply sign-off dropped",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "replies_are_signed"
+  ]
+ }
+]
