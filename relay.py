@@ -114,6 +114,7 @@ def handle_call(item):
                 jsave(p, a)
                 st = {"state": "discovering", "stage": "discover", "note": "order received"}
                 if args.get("kind") == "change":
+                    open(os.path.join(ST, "HOLD"), "w").write(oid)
                     st = {"state": "building", "stage": "implement", "note": "change received",
                           "release": live_version()}
                 jsave(os.path.join(ST, "orders", oid + ".status.json"), st)
@@ -155,6 +156,15 @@ def handle_deliver(item, args):
     try:
         ver = live_version()
         t0 = time.time()
+        if os.path.exists(os.path.join(ST, "HOLD")) and (args.get("kind") or "").startswith("ticket"):
+            os.makedirs(os.path.join(ST, "held"), exist_ok=True)
+            jsave(os.path.join(ST, "held", rid + ".json"), args)
+            res = {"status": "deferred", "summary": "Accepted; a policy change is being shipped, this ticket follows the new rules once it is live."}
+            res.update(request_id=rid, served_by_version=ver)
+            with lock:
+                jsave(p, {"args": args, "result": res, "version": ver, "held": True, "secs": 0})
+            log(ev="deliver_held", rid=rid)
+            return res
         try:
             app = load_app(ver)
             res = app.deliver(args, order_ctx(), item)

@@ -22,6 +22,7 @@ VERSION = "1.1.0"
 #  CH2 spoiled items with a photo are refunded to the card instead of credited
 #  CH3 Thursday's packing cutoff moves to Tuesday 12:00
 MISSING_APPROVAL_OVER = 2000
+CUTOFF_V11 = {"tue": ("sun", 18), "thu": ("tue", 12), "sat": ("thu", 18)}
 APPROVAL_LIMIT = 30000
 CREDIT_NEEDS_APPROVAL = True
 
@@ -288,6 +289,9 @@ def money_ticket(intent, tid, oid, ticket, order, sub, text, office, orders, ctx
         if not a:
             to_manual(tid, "missing amount unknown", ctx)
             return {"status": "deferred", "summary": "Accepted; checking the meal price."}
+        if remaining <= 0:
+            reply(orders, tid, "Sorry about the missing item. This order has already been refunded in full, so there's nothing more we can refund on it. A member of the team will check if anything else is needed.", "open", "norem")
+            return {"status": "handled", "summary": "Missing item, but nothing left to refund on the order; replied, left open for a person."}
         acts.append({"op": "refund", "amount": min(a, remaining)})
     if not acts:
         to_manual(tid, "no money act", ctx)
