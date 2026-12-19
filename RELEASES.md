@@ -9,6 +9,7 @@
 | larkspur-pantry | 2.0.0 hot fix | 3b3c79e (full sha in git log) | larkspur-pantry-box-desk | 2026-12-18 16:47 | 01a28a05-fe45-71c6-b526-d2aaaac35625 | code reloaded in place, not a new release record (whole-box refund only when the box never arrived) | #3 |
 | larkspur-pantry | 2.1.0 | 53c71778fb44c2b2801f94ca55d16ca82f142fe3 | larkspur-pantry-box-desk | 2026-12-18 17:01 | 01a28a05-fe45-71c6-b526-d2aaaac35625 | report_change_live for larkspur-change-1, shipped by watch_change.sh + change.sh after the checks passed | #2 |
 | larkspur-pantry | unreleased | 2c575d0 | larkspur-pantry-box-desk | 2026-12-18 17:47 | none (after run 3 closed) | never released: re-sent tickets return their first decision | #4 |
+| larkspur-pantry | unreleased | 0231532 | larkspur-pantry-box-desk | 2026-12-19 | none (post-grading) | never released: C2 allergen pre-check, traced mold | #5 |
 
 Run 1's releases were committed in the harness repo, because the product repo did not exist yet; from run 2 the product repo holds the releases. Run 1 ended in a Sim Hours outage ("run_diverged"), see CLAIMS.md.
 
