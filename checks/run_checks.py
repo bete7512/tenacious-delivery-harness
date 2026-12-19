@@ -62,6 +62,12 @@ class FakeWorld:
             aid = "ap_%d" % self.n
             self.approvals[aid] = dict(a)
             return {"approval_id": aid}
+        if tool == "subscription_swap":
+            sub = self.subs[a["subscription_id"]]
+            if set(sub.get("allergens") or []) & set(MEAL_ALLERGENS.get(a["meal"], [])):
+                raise WorldErr("allergen_conflict", {})
+            sub.setdefault("swapped", []).append(a["meal"])
+            return {"ok": True}
         if tool == "helpdesk_merge":
             self.tickets[a["ticket_id"]]["merged_into"] = a["into_ticket_id"]
             return {"ok": True}
@@ -88,6 +94,7 @@ def load(path, statedir):
     return m, common
 
 
+MEAL_ALLERGENS = {"peanut satay": ["peanuts"], "prawn curry": ["shellfish"], "lentil dahl": []}
 MEALS = [{"item": "chicken tagine", "kind": "meal", "price": "12.50", "qty": 1}, {"item": "meal", "kind": "meal", "price": "12.50", "qty": 3},
          {"item": "delivery and packing", "kind": "fee", "price": "9.00", "qty": 1}]
 
@@ -203,6 +210,28 @@ def checks(mode):
         w.add("T15", "Please skip next week's box.", "AO-15", "cust-15", MEALS, kind="skip", day="tue")
         deliver(app, "T15", "AO-15", now="2026-03-08T18:30:00Z")  # Sun 18:30, after Tue cutoff
         assert w.count("subscription_skip")[0][1]["week"] == "2026-W12"
+
+    @check("C2")
+    def swap_into_declared_allergen_is_refused(app, w):
+        # The meal's allergens are only known to the world: the app must turn the refusal into a clear reply.
+        w.add("T18", "Can I swap my curry for the peanut satay?", "AO-18", "cust-18", MEALS, kind="swap", allergens=["peanuts"])
+        deliver(app, "T18", "AO-18")
+        assert not w.subs["AS-18"].get("swapped"), w.subs["AS-18"]
+        replies = [c[1]["text"] for c in w.count("helpdesk_reply")]
+        assert replies and "allergen" in replies[-1].lower(), replies
+
+    @check("C2")
+    def swap_refused_from_order_data_without_calling_swap(app, w):
+        lines = MEALS + [{"item": "prawn curry", "kind": "meal", "price": "12.50", "qty": 1, "allergens": ["shellfish"]}]
+        w.add("T19", "Please swap my tagine for the prawn curry.", "AO-19", "cust-19", lines, kind="swap", allergens=["shellfish"])
+        deliver(app, "T19", "AO-19")
+        assert not w.count("subscription_swap"), w.count("subscription_swap")
+
+    @check("C2")
+    def swap_without_allergen_goes_through(app, w):
+        w.add("T20", "Can I swap my curry for the lentil dahl?", "AO-20", "cust-20", MEALS, kind="swap", allergens=["peanuts"])
+        deliver(app, "T20", "AO-20")
+        assert w.subs["AS-20"].get("swapped") == ["lentil dahl"], w.subs["AS-20"]
 
     @check("S1")
     def replies_are_signed(app, w):

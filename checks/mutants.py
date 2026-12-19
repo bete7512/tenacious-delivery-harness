@@ -9,6 +9,8 @@ MUT = [
     ("duplicate merge removed", "if oid and intents and first and first != tid:", "if False:"),
     ("refund takes the customer's amount", "acts.append({\"op\": \"refund\", \"amount\": min(a, remaining)})", "acts.append({\"op\": \"refund\", \"amount\": remaining})"),
     ("text with no intent still refunds", "    elif not intents:\n", "    elif False:\n"),
+    ("allergen pre-check removed (added 2026-12-19)", 'if str(ln.get("item", "")).lower() == meal and declared &', 'if False and declared &'),
+    ("world allergen refusal swallowed (added 2026-12-19)", 'if intent == "swap" and "allerg" in str(e.code):', 'if False:'),
     ("reply sign-off dropped", 'body = text.strip() + "\\n\\n" + SIGN', "body = text.strip()"),
 ]
 out = []

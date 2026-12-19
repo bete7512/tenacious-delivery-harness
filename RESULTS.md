@@ -1,6 +1,6 @@
 # Results
 
-All figures come from files in this repo; the script that computes them is noted.
+All figures come from files in this repo; the script that computes them is noted. Sections marked "added 2026-12-19, after grading" describe work done after the deadline; they do not change any graded run.
 
 ## Cost
 - Run-time model cost per delivery: **EUR 0 / USD 0**. The app calls no model (apps/*/app.py import no model client); Sim Hours sent no model_gateway in Week 2.
@@ -39,4 +39,14 @@ Run 1 never closed (Sim Hours `run_diverged`), so it has no grade. Run 2's world
 - larkspur-change-1 (run 3): order at 17:01:25 UTC, shipped automatically by change.sh (checks 15/15 on the change rules, product commit 53c7177, report_change_live) within seconds; 0 deliveries on old rules.
 
 ## Routing changes
-None. Every stage used the same builder; there was no second coding harness or model to route to this week. No routing effect is claimed.
+During the graded runs: none. Every stage used the same builder (Claude Code on Claude Opus 5.5); there was no second route, so no routing effect is claimed for runs 1-3.
+
+### Added 2026-12-19, after grading (not part of any graded run)
+The sandbox factory now routes the change-order step (DESIGN.md, "Stages and routing"). `tools/route_bench.py` ran both routes on the recorded change order larkspur-change-1 (results in `ledger/routing.jsonl`):
+
+| Route | Who writes the new version | Change read correctly | Gate (18 checks) | Gate time | Builder time | Model tokens / cost |
+|---|---|---|---|---|---|---|
+| config (rules read the change, template + new config.json) | nobody: the factory | yes (EUR 20 limit, spoiled to card, Thu cutoff Tue 12:00) | pass 18/18 | 0.13 s | 0 (read: 0.0008 s) | 0 / 0 |
+| code (run 3: hand-written apps/v2_1_0) | the builder, before run 3 | n/a | pass 18/18 | 0.14 s | about 1 min (ledger, implement v2.1.0) | not metered |
+
+Route decision logged: `route=rules, reason="rules recognised 3 of 3 sentences"`. Measured effect: the config route removes the builder step (about 1 minute of builder time, plus unmetered tokens) for a change of this shape; the gate time is the same. Limits: one change order, measured once on this machine; the model route was not measured because no model gateway is available here; builder cost is still not metered.

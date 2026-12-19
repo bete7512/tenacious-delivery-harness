@@ -87,11 +87,58 @@ def mold_from(qa):
     return cfg
 
 
+# ---------- change -> config delta, with a logged route ----------
+RULE_PATTERNS = [r"over (?:\u20ac|EUR ?)\d", r"spoiled[^.]*refunded to the card", r"packing cutoff moves to"]
+
+
+def rules_delta(text):
+    delta = {}
+    m = re.search(r"over (?:\u20ac|EUR ?)(\d+(?:\.\d{2})?)", text)
+    if m and re.search(r"missing", text, re.I):
+        delta["missing_refund_approval_over_minor"] = int(round(float(m.group(1)) * 100))
+    if re.search(r"spoiled[^.]*refunded to the card", text, re.I):
+        delta["spoiled_with_photo_to_card"] = True
+    for d, (cd, h) in [(DAYS[a.lower()], (DAYS[b.lower()], int(c))) for a, b, c in
+                       re.findall(r"(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)'s packing cutoff moves to (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{1,2}):00", text)]:
+        delta.setdefault("cutoffs", {})[d] = [cd, h]
+    return delta
+
+
+def coverage(text):
+    """Share of the change order's sentences that a known rule pattern recognises."""
+    sents = [x for x in re.split(r"(?<=[.!?])\s+|, and ", text) if x.strip()]
+    hit = [x for x in sents if any(re.search(p, x, re.I) for p in RULE_PATTERNS)]
+    return len(hit), len(sents)
+
+
+def route_change(text, used):
+    """Route (added 2026-12-19): the rules route is free and takes milliseconds, so it goes first.
+    If it recognises every sentence of the change order, it is used. If any sentence is unrecognised and a
+    model gateway is configured, the change goes to the model route; without a gateway the rules result is
+    used and the gap is logged. Every decision is written to the ledger with its reason and timing."""
+    t0 = time.time()
+    d = rules_delta(text)
+    hit, n = coverage(text)
+    secs_rules = round(time.time() - t0, 4)
+    if hit == n and d:
+        ledger(stage="route", step="change_delta", route="rules", reason="rules recognised %d of %d sentences" % (hit, n), secs=secs_rules, tokens=0, cost_usd=0)
+        return d, "rules"
+    if os.environ.get("SIMHOURS_MODEL_ANTHROPIC_BASE_URL") and os.environ.get("SIMHOURS_MODEL_API_KEY"):
+        t1 = time.time()
+        md = model_delta(text, used)
+        ledger(stage="route", step="change_delta", route="model", reason="rules recognised only %d of %d sentences" % (hit, n),
+               secs=round(time.time() - t1, 2), model=used["model"], tokens=used["tokens"], fallback_used=md is None)
+        if md is not None:
+            return md, "model"
+    ledger(stage="route", step="change_delta", route="rules", reason="rules recognised %d of %d sentences; no model gateway, unrecognised text needs a person" % (hit, n), secs=secs_rules, tokens=0, cost_usd=0)
+    return d, "rules"
+
+
 # ---------- change -> config delta ----------
 def read_change(text, cfg):
     new = json.loads(json.dumps(cfg))
     used = {"model": None, "tokens": None}
-    delta = model_delta(text, used)
+    delta, route = route_change(text, used)
     if delta is None:
         delta = {}
         m = re.search(r"over (?:\u20ac|EUR ?)(\d+(?:\.\d{2})?)", text)
@@ -131,6 +178,30 @@ def model_delta(text, used):
     except Exception as e:
         ledger(stage="model_error", err=str(e)[:200])
         return None
+
+
+# ---------- issues (added 2026-12-19, after grading) ----------
+def open_issue(repo, title, body):
+    """Open an issue for the work before building it; the commit cites its number.
+    Uses the GitHub REST API when SIMHOURS_GIT_REMOTE_HTTPS is a github.com repo and GITHUB_TOKEN is set;
+    otherwise writes issues/<n>.md into the product repo, so the trace exists either way."""
+    url, tok = os.environ.get("SIMHOURS_GIT_REMOTE_HTTPS", ""), os.environ.get("GITHUB_TOKEN")
+    m = re.match(r"https://github.com/([^/]+/[^/.]+)", url)
+    if m and tok:
+        try:
+            req = urllib.request.Request("https://api.github.com/repos/%s/issues" % m.group(1), method="POST",
+                                         data=json.dumps({"title": title, "body": body}).encode(),
+                                         headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                n = json.loads(r.read())["number"]
+            ledger(stage="issue", number=n, title=title, where="github"); return n
+        except Exception as e:
+            ledger(stage="issue_error", err=str(e)[:200])
+    d = os.path.join(repo, "issues"); os.makedirs(d, exist_ok=True)  # repo dir may not exist yet; build() keeps it
+    n = len([f for f in os.listdir(d) if f.endswith(".md")]) + 1
+    open(os.path.join(d, "%d.md" % n), "w").write("# #%d %s\n\nOpened %s\n\n%s\n" % (n, title, now(), body))
+    ledger(stage="issue", number=n, title=title, where="repo file issues/%d.md" % n)
+    return n
 
 
 # ---------- build, gate, push ----------
@@ -201,6 +272,10 @@ def build(product, version, cfg, run_id, issue, note):
 
 def gate(vd, mode):
     t0 = time.time()
+    seal = subprocess.run([sys.executable, os.path.join(HOME, "tools", "seal_checks.py"), "verify"], capture_output=True, text=True)
+    if seal.returncode != 0:
+        ledger(stage="evaluate", outcome="REFUSED: " + seal.stdout.strip(), secs=round(time.time() - t0, 1))
+        return False
     out = os.path.join(vd, "checks.json")
     r = subprocess.run([sys.executable, os.path.join(HOME, "checks", "run_checks.py"), os.path.join(vd, "app.py"), "--rules", mode, "--json", out],
                        capture_output=True, text=True)
@@ -232,7 +307,9 @@ def new_order(order, live_cb):
     json.dump(cfg, open(os.path.join(ST, "mold.json"), "w"))
     set_status(oid, state="building", stage="implement")
     t0 = time.time()
-    repo, vd, sha = build(product, "1.0.0", cfg, run, 1, "Built from the conversation in conversations.jsonl.")
+    issue = open_issue(os.path.join(WORK, "products", product), "Order %s: build %s v1.0.0" % (oid, product),
+                       "Sim Hours run %s. Request: %s\nRules: MOLD.md (from conversations.jsonl)." % (run, order.get("request_text", "")))
+    repo, vd, sha = build(product, "1.0.0", cfg, run, issue, "Built from the conversation in conversations.jsonl.")
     ledger(stage="implement", product=product, version="1.0.0", commit=sha, secs=round(time.time() - t0, 1), model=None, tokens=None)
     set_status(oid, state="testing", stage="evaluate")
     if not gate(vd, "base"):
@@ -259,7 +336,8 @@ def change_order(order, live_cb, release_hold):
     cfg, delta, used = read_change(order.get("request_text", ""), p["cfg"])
     maj, mi, pa = (int(x) for x in p["version"].split("."))
     ver = "%d.%d.0" % (maj, mi + 1)
-    repo, vd, sha = build(p["product"], ver, cfg, run, 2, "Change order %s: %s" % (oid, json.dumps(delta)))
+    issue = open_issue(p["repo"], "Change order %s: v%s" % (oid, ver), "Sim Hours run %s. Request: %s\nDelta: %s" % (run, order.get("request_text", ""), json.dumps(delta)))
+    repo, vd, sha = build(p["product"], ver, cfg, run, issue, "Change order %s: %s" % (oid, json.dumps(delta)))
     ledger(stage="change", product=p["product"], version=ver, commit=sha, delta=delta, model=used["model"], tokens=used["tokens"], secs=round(time.time() - t0, 1))
     mode = "change" if cfg.get("spoiled_with_photo_to_card") and cfg.get("missing_refund_approval_over_minor") else "base"
     if not gate(vd, mode):

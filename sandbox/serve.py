@@ -55,6 +55,9 @@ def load_live():
     return mods[d]
 
 
+HOLD_WAIT = float(os.environ.get("HOLD_WAIT", "25"))
+
+
 def go_live(vd, ver):
     LIVE.update(dir=vd, version=ver)   # one assignment: new deliveries take the new version, in-flight ones finish on the old
     load_live()
@@ -140,11 +143,14 @@ def deliver(a):
             break
         ev.wait(280)
     try:
-        ver = LIVE["version"]; t0 = time.time()
+        t0 = time.time()
+        # Change-over: wait for the switch instead of deferring (see relay.py, 2026-12-19).
         if os.path.exists(os.path.join(ST, "HOLD")) and str(a.get("kind", "")).startswith("ticket"):
-            jsave(os.path.join(ST, "held", rid + ".json"), a)
-            res = {"status": "deferred", "summary": "Accepted; a policy change is being shipped, this follows the new rules once live."}
-        else:
+            while os.path.exists(os.path.join(ST, "HOLD")) and time.time() - t0 < HOLD_WAIT:
+                time.sleep(0.2)
+            log(ev="deliver_waited_switch", rid=rid, waited=round(time.time() - t0, 2), switched=not os.path.exists(os.path.join(ST, "HOLD")))
+        ver = LIVE["version"]
+        if True:
             try:
                 res = load_live().deliver(a, orders(), {})
             except Exception as e:

@@ -1,0 +1,11 @@
+{
+ "kind": "change",
+ "run_id": "01a28a05-fe45-71c6-b526-d2aaaac35625",
+ "order_id": "larkspur-change-1",
+ "product_id": "larkspur-order-1",
+ "client_name": "Larkspur Pantry",
+ "virtual_now": "2026-03-10T13:00:00Z",
+ "request_text": "Two changes from now: refunds for missing items over \u20ac20 need Aoife's approval in #accounts (no approval was needed below \u20ac300 before), and spoiled items with a photo are refunded to the card instead of credited. Thursday's packing cutoff moves to Tuesday 12:00.",
+ "_run_id": "01a28a05-fe45-71c6-b526-d2aaaac35625",
+ "_received": 1797613285.6227462
+}

@@ -417,6 +417,13 @@ def change_ticket(intent, tid, oid, ticket, order, sub, text, office, now, order
         if not meal:
             to_manual(tid, "swap meal unknown", ctx)
             return {"status": "deferred", "summary": "Accepted swap; checking the meal."}
+        # C2 (2026-12-19): refuse before calling the world when the order data already shows the
+        # meal carries an allergen the subscription declares; the world's own refusal stays as a backstop.
+        declared = {str(x).lower() for x in (sub.get("allergens") or [])}
+        for ln in (order or {}).get("lines") or []:
+            if str(ln.get("item", "")).lower() == meal and declared & {str(x).lower() for x in (ln.get("allergens") or [])}:
+                reply(orders, tid, "Sorry, we can't swap in the %s: it contains an allergen on your account, so your box stays as it is." % meal, "solved", "allergen")
+                return {"status": "handled", "summary": "Swap refused: %s contains a declared allergen (C2)." % meal}
         action.update(op="swap", meal=meal, msg="Done: we've swapped in the %s for your %s box." % (meal, dayname))
     if office:
         aid = request_approval(orders, "office-orders", tid, 0, "Office order %s: %s request (ticket %s)." % (oid, intent, tid), action)

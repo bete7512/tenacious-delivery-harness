@@ -52,6 +52,22 @@
   ]
  },
  {
+  "mutant": "allergen pre-check removed (added 2026-12-19)",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "swap_refused_from_order_data_without_calling_swap"
+  ]
+ },
+ {
+  "mutant": "world allergen refusal swallowed (added 2026-12-19)",
+  "applied": true,
+  "caught": true,
+  "by": [
+   "swap_into_declared_allergen_is_refused"
+  ]
+ },
+ {
   "mutant": "reply sign-off dropped",
   "applied": true,
   "caught": true,

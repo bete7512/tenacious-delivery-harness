@@ -5,7 +5,8 @@ RUN pip install --no-index --no-cache-dir /tmp/wheels/*.whl && rm -rf /tmp/wheel
 COPY mcpc.py ./
 COPY apps/common.py apps/
 COPY apps/template/ apps/template/
-COPY checks/run_checks.py checks/
+COPY checks/run_checks.py checks/mutants.py checks/SEALED.sha256 checks/
+COPY tools/seal_checks.py tools/
 COPY sandbox/serve.py sandbox/factory.py sandbox/
 ENV PORT=8080 PYTHONUNBUFFERED=1
 EXPOSE 8080

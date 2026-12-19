@@ -4,6 +4,7 @@ set -e
 cd /home/user/harness
 CID=$(ls state/orders | grep -v larkspur-order-1 | grep order.json | head -1 | sed 's/.order.json//')
 RUN=$(python3 -c "import json;print(json.load(open('state/orders/$CID.order.json'))['run_id'])")
+python3 tools/seal_checks.py verify || { echo GATE REFUSED: checks changed since sealing; exit 1; }
 python3 checks/run_checks.py apps/v2_1_0/app.py --rules change > /tmp/gate.txt || { echo GATE FAILED; cat /tmp/gate.txt; exit 1; }
 P=/home/user/larkspur-pantry-box-desk
 mkdir -p $P/apps/v2_1_0 && cp apps/v2_1_0/app.py $P/apps/v2_1_0/app.py

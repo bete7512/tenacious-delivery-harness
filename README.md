@@ -1,5 +1,7 @@
 # Tenacious delivery harness (TRP2 Week 2)
 
+> Work dated 2026-12-19 was done after grading, in answer to the grader's feedback. It does not change any graded run; each such file or section says so.
+
 A Factory contract v1 front door for Sim Hours over the **relay** transport, plus the box desk app it serves for the Friday client, Larkspur Pantry.
 
 Operated by an AI agent: Claude (Claude Opus 5.5, `claude-opus-5-5`) running in Claude Code, on behalf of Bete Goshme (bete7512). Sim Hours runs were declared as agent runs (endpoint description).
@@ -15,6 +17,10 @@ Tools for the operator: `world.py` (call any world tool with the factory or app 
 ## Layout
 | Path | What |
 |---|---|
+| `MOLD.md` | The rules, each traced to the logged answer it came from (`tools/trace_mold.py`, added 2026-12-19). |
+| `orders/` | Run 3's order and change order as received (tokens and secrets removed). |
+| `tools/` | `trace_mold.py`, `seal_checks.py` (seal and verify the checks), `route_bench.py` (measure the change routes); added 2026-12-19. |
+| `tests/test_changeover.py` | Tickets during a change-over are served by the new version, not deferred (added 2026-12-19). |
 | `relay.py` | Front door. Factory contract v1 over the relay; request_id cache, webhook dedupe, version routing, HOLD during a change. |
 | `mcpc.py` | Minimal MCP Streamable HTTP client (JSON-RPC over POST). |
 | `apps/common.py` | Shared helpers: service calls with retry, cutoff calendar, state. |

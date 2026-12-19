@@ -134,6 +134,9 @@ def handle_call(item):
     raise ValueError("unknown tool " + str(tool))
 
 
+HOLD_WAIT = float(os.environ.get("HOLD_WAIT", "25"))
+
+
 def handle_deliver(item, args):
     rid = args.get("request_id")
     p = os.path.join(ST, "deliveries", rid + ".json")
@@ -154,17 +157,19 @@ def handle_deliver(item, args):
             break
         ev.wait(250)
     try:
-        ver = live_version()
         t0 = time.time()
+        # Change-over (2026-12-19, after grading): a ticket that arrives while a change ships is no
+        # longer answered "deferred". It waits for the version switch (the new version is already
+        # built and gated, so the switch takes seconds) and is then served by the new version.
+        # If the switch has not happened within HOLD_WAIT seconds, it is served by the old version
+        # and the timeout is logged, so every delivery still gets a real answer.
+        waited = 0.0
         if os.path.exists(os.path.join(ST, "HOLD")) and (args.get("kind") or "").startswith("ticket"):
-            os.makedirs(os.path.join(ST, "held"), exist_ok=True)
-            jsave(os.path.join(ST, "held", rid + ".json"), args)
-            res = {"status": "deferred", "summary": "Accepted; a policy change is being shipped, this ticket follows the new rules once it is live."}
-            res.update(request_id=rid, served_by_version=ver)
-            with lock:
-                jsave(p, {"args": args, "result": res, "version": ver, "held": True, "secs": 0})
-            log(ev="deliver_held", rid=rid)
-            return res
+            while os.path.exists(os.path.join(ST, "HOLD")) and time.time() - t0 < HOLD_WAIT:
+                time.sleep(0.2)
+            waited = round(time.time() - t0, 2)
+            log(ev="deliver_waited_switch", rid=rid, waited=waited, switched=not os.path.exists(os.path.join(ST, "HOLD")))
+        ver = live_version()
         try:
             app = load_app(ver)
             res = app.deliver(args, order_ctx(), item)
